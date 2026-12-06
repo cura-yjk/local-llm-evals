@@ -36,7 +36,30 @@ Each question is asked 5 times (`temperature=0`) and scored as a pass rate.
 - **Expected answers need checking too:** I almost wrote the wrong expected answer for one question, which would have failed a correct model.
 - **One run isn't enough:** outputs varied between runs even at temperature 0, so I report pass rates over 5 runs.
 
+## Chat loop: how LLM "memory" works
+
+`chat_loop.py` is a terminal chatbot used to test how conversation memory works.
+
+Run: `python chat_loop.py` (type `quit` to exit)
+
+### Experiments
+
+| Version | What's sent each turn | Result |
+|---|---|---|
+| No memory | system + latest message only | Forgot my name one turn after I said it |
+| Full history | every message so far | Remembered, but messages sent grow by 2 every turn (2 → 4 → 6…) |
+| Sliding window | system + last 5 messages | Forgot my name after ~3 turns, once it slid out of the window |
+| Pinned fact | name stored in the system message + window | Remembered my name for 13+ turns |
+
+### Findings
+
+- **The model has no memory.** "Memory" is the app resending the conversation every time. That costs more tokens every turn and eventually hits the context limit.
+- **Chat templates have rules.** Gemma requires roles to alternate user/assistant. A window that started with an assistant message, or a duplicated system message, caused a 400 error.
+- **Key facts should live outside the window.** Putting the user's name in the system message kept it permanently. Side effect: the model started using my name in almost every reply.
+- **The model's answers can't be trusted on facts or about itself.** It claimed its memory was "quite good", said Australia has no official capital (wrong), and agreed with me when I pushed back even when it had no way to check (sycophancy). This is the motivation for RAG: grounding answers in real documents.
+
 ## Next steps
 
+- Rebuild the chat loop with LangChain and compare
+- Add RAG so answers come from real documents
 - Check the reasoning, not just the final answer
-- Compare more models on the same test set
